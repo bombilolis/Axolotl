@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Axolotl Timer</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 40px 20px; background: #e0f2fe; color: #0369a1; transition: 0.5s; }
+        .card { background: white; padding: 30px; border-radius: 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 400px; margin: auto; }
+        .axolotl-container { width: 150px; margin: 0 auto 20px; }
+        button { background: #38bdf8; color: white; border: none; padding: 18px 30px; border-radius: 50px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #0284c7; }
+        #timer { font-size: 40px; font-weight: bold; margin: 20px 0; color: #0369a1; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div id="meal-count" style="font-weight:bold; margin-bottom:10px; color: #0ea5e9;">Today: 0 / 4</div>
+        <div class="axolotl-container">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <path d="M20 40 Q10 30 5 45 T20 50" fill="#f472b6" />
+                <path d="M80 40 Q90 30 95 45 T80 50" fill="#f472b6" />
+                <ellipse cx="50" cy="50" rx="35" ry="30" fill="#7dd3fc" />
+                <g id="eyes">
+                    <circle id="eye-l" cx="40" cy="50" r="2" fill="#0369a1" />
+                    <circle id="eye-r" cx="60" cy="50" r="2" fill="#0369a1" />
+                </g>
+                <path d="M45 65 Q50 70 55 65" stroke="#0369a1" fill="none" stroke-width="2" />
+            </svg>
+        </div>
+        <div id="ready-screen">
+            <h1>Ready for the next one?</h1>
+            <button onclick="startTimer()">I'm done eating</button>
+        </div>
+        <div id="wait-screen" class="hidden">
+            <h1>"Wuh... all that eating made me sleepy imma take a nap"</h1>
+            <div id="timer">03:00:00</div>
+        </div>
+    </div>
+    <script>
+        const LOCK_TIME = 3 * 60 * 60 * 1000;
+        function startTimer() {
+            const count = parseInt(localStorage.getItem('mealCount') || 0);
+            if (count >= 4) { alert("Daily limit reached!"); return; }
+            localStorage.setItem('unlockTime', Date.now() + LOCK_TIME);
+            localStorage.setItem('mealCount', count + 1);
+            updateUI();
+        }
+        function updateUI() {
+            const unlockTime = localStorage.getItem('unlockTime');
+            const count = localStorage.getItem('mealCount') || 0;
+            document.getElementById('meal-count').innerText = `Today: ${count} / 4`;
+            if (unlockTime && Date.now() < unlockTime) {
+                document.getElementById('ready-screen').classList.add('hidden');
+                document.getElementById('wait-screen').classList.remove('hidden');
+                document.body.style.background = "#0f172a";
+                runCountdown(unlockTime);
+            }
+        }
+        function runCountdown(target) {
+            const itv = setInterval(() => {
+                const diff = target - Date.now();
+                if (diff <= 0) { clearInterval(itv); location.reload(); }
+                else {
+                    const h = Math.floor(diff / 3600000).toString().padStart(2, '0');
+                    const m = Math.floor((diff % 3600000) / 60000).toString().padStart(2, '0');
+                    const s = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
+                    document.getElementById('timer').innerText = `${h}:${m}:${s}`;
+                }
+            }, 1000);
+        }
+        const today = new Date().toDateString();
+        if (localStorage.getItem('lastDate') !== today) {
+            localStorage.setItem('mealCount', 0);
+            localStorage.setItem('lastDate', today);
+        }
+        updateUI();
+    </script>
+</body>
+</html>
